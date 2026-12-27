@@ -4,7 +4,7 @@ O GitHub Pages mantém a origem do IndexedDB biblioteca-bruno, versão 1. A pág
 
 ## Implantação
 
-O fluxo Biblioteca D1 executa testes e node deploy.mjs em main. Usa CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN (D1 e Workers Scripts com edição) e LIBRARY_TOKEN (chave aleatória exclusiva de 32 a 128 caracteres alfanuméricos, hífen ou sublinhado) como secrets. Não reutilize chaves financeiras. O script cria biblioteca-bruno-db se ausente, reaproveita apenas esse nome em novas execuções e publica o Worker biblioteca-bruno. O endereço workers.dev aparece no log do Wrangler. Não publique arquivos de segredo.
+O fluxo Biblioteca D1 executa testes e node deploy.mjs em main. Usa CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN (D1 e Workers Scripts com edição) e LIBRARY_TOKEN (chave aleatória exclusiva de 32 a 128 caracteres alfanuméricos, hífen ou sublinhado) como secrets. Não reutilize chaves financeiras. O script cria biblioteca-bruno-db se ausente, exige uma tabela de identificação exclusiva antes de reutilizar esse banco e publica o Worker biblioteca-bruno. O endereço workers.dev aparece no log do Wrangler. Não publique arquivos de segredo.
 
 ## Migração e recuperação
 
