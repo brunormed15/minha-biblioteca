@@ -20,7 +20,7 @@ test('migração retomável, backup e CRUD protegido',async()=>{
     async delete(key){store.delete(key)}
   }
   const key=crypto.randomUUID()
-  const fetch=(path,options,user=key)=>api(new Request('https://example.org'+path,options && {...options,headers:{...options.headers,Origin:'https://example.org','oai-authenticated-user-id':user}}),{DB,BUCKET})
+  const fetch=(path,options,user=key)=>api(new Request('https://example.org'+path,options && {...options,headers:{...options.headers,Origin:'https://example.org','oai-authenticated-user-id':user}}),{DB,BUCKET,LIBRARY_OWNER_ID:key})
   assert.equal((await fetch('/api/books',{method:'POST'})).status,403)
   assert.equal((await fetch('/api/books')).status,401)
   const script=readFileSync(new URL('cloud.js',import.meta.url),'utf8')
@@ -35,8 +35,20 @@ test('migração retomável, backup e CRUD protegido',async()=>{
   await restore(books,true)
   assert.deepEqual(await snapshot(true),books)
   assert.equal(store.size,24)
-  assert.equal((await fetch('/api/books/1',{},'outro')).status,404)
-  assert.deepEqual(await (await fetch('/api/books',{},'outro')).json(),[])
+  for (const user of ['outro','']) {
+    for (const method of ['GET','POST','PUT','DELETE']) {
+      const options={method,headers:{'X-Library':'1','If-Match':'valid'}}
+      const path=method==='POST'?'/api/books':'/api/books/1'
+      assert.equal((await fetch(path,options,user)).status,user?403:401)
+      if (method!=='GET') assert.equal((await fetch('/api/catalogue',options,user)).status,405)
+    }
+    const list=await (await fetch('/api/catalogue',{},user)).json()
+    assert.equal(list.length,24)
+    assert.deepEqual(Object.keys(list[0]).sort(),['author','cover','loan','rating','read','series','title'])
+    const image=await fetch(list[0].cover,{},user)
+    assert.equal(image.headers.get('content-type'),'image/jpeg')
+    assert.equal((await image.arrayBuffer()).byteLength,3)
+  }
   await assert.rejects(save({title:'',rating:7}))
   await save({...books[0],title:'Outro'})
   await assert.rejects(erase(1))
