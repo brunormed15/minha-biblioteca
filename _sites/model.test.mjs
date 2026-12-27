@@ -30,3 +30,31 @@ test('modelo só preenche autor e coleção e sugestões refletem o acervo',()=>
   assert.equal($('#seriesChoices').options.length,1)
   assert.equal($('#series').value,'Sol')
 })
+
+test('atalho da edição cria ficha limpa e preserva o original',()=>{
+  const html=readFileSync(new URL('migrar.html',import.meta.url),'utf8')
+  const book=Object.freeze({id:7,title:'Primeiro',author:'Ana',series:'Lua',rating:4,readStatus:'lido',loanStatus:'emprestado',borrowerName:'Exemplo'})
+  const ui={}
+  const $=key=>ui[key]??={value:'',classList:{add(){}},removeAttribute(){},addEventListener(){},focus(){this.focused=true}}
+  const initial={title:'Primeiro',author:'Ana',series:'Lua',rating:'4',read:'lido',loan:'emprestado',borrower:'Exemplo'}
+  for(const [key,value] of Object.entries(initial)) $('#'+key).value=value
+  $('#cover').files=[]
+  $('#form').reset=()=>{for(const key in initial) $('#'+key).value=''}
+  const ctx={$,editing:7,data:[book],oldCover:'capa',toggleBorrower(){},confirm:()=>false}
+  runInNewContext(html.slice(html.indexOf('function updateSeriesShortcut'),html.indexOf("$('#cancel').onclick"))+';function showForm(){updateSeriesShortcut()}',ctx)
+  ctx.updateSeriesShortcut()
+  assert.equal($('#sameSeries').hidden,false)
+  $('#title').value='Rascunho'
+  $('#sameSeries').onclick()
+  assert.equal(ctx.editing,7)
+  assert.equal($('#title').value,'Rascunho')
+  $('#title').value=book.title
+  $('#sameSeries').onclick()
+  assert.equal(ctx.editing,null)
+  assert.equal(ctx.oldCover,'')
+  assert.equal($('#sameSeries').hidden,true)
+  assert.equal($('#title').focused,true)
+  assert.equal($('#author').value,'Ana')
+  assert.equal($('#series').value,'Lua')
+  for(const k of ['title','rating','read','loan','borrower']) assert.equal($('#'+k).value,'')
+})
