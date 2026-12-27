@@ -7,6 +7,6 @@ for (const path of ['sw.js','install.js','app.webmanifest','icons/books-180.png'
   assets['/'+path] = read(path).toString('base64')
 }
 const catalogue = {...JSON.parse(read('app.webmanifest','utf8')),
-  id:'/catalogo', start_url:'/catalogo', scope:'/', name:'Catálogo da Biblioteca do Bruno', short_name:'Biblioteca'}
+  id:'/catalogo', start_url:'/catalogo', scope:'/'}
 assets['/catalogo.webmanifest']=Buffer.from(JSON.stringify(catalogue)).toString('base64')
 write('dist/server/index.js','const assets='+JSON.stringify(assets)+'\nconst page='+JSON.stringify(html)+'\n'+read('api.mjs','utf8'))

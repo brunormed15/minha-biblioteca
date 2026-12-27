@@ -53,9 +53,9 @@ function visitorPage() {
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/books-180.png">
   <meta name="theme-color" content="#113e37">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Biblioteca">
+  <meta name="apple-mobile-web-app-title" content="Biblioteca do Bruno">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="robots" content="noindex,nofollow"><title>Biblioteca do Bruno</title>
+  <meta name="robots" content="noindex,nofollow"><meta property="og:title" content="Biblioteca do Bruno"><meta property="og:site_name" content="Biblioteca do Bruno"><meta name="application-name" content="Biblioteca do Bruno"><title>Biblioteca do Bruno</title>
   ${style}<header><small>CATÁLOGO</small><h1>Biblioteca do Bruno</h1>
   <button id="install-catalogue" type="button" hidden style="margin:0 16px 12px 0">Instalar catálogo</button>
   <script>

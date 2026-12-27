@@ -1,4 +1,4 @@
-# AGENTS.md — Minha Biblioteca do Bruno
+# AGENTS.md — Biblioteca do Bruno
 
 ## Objetivo e pessoas
 Projeto educativo de inventário de livros para Bruno, que participa das decisões de produto. O responsável adulto acompanha publicação, infraestrutura e segurança. Explique as mudanças de forma simples.
