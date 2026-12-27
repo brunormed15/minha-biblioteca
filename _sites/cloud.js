@@ -1,3 +1,6 @@
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>console.warn('Falha ao registrar o aplicativo.'))
+}
 const remote = document.documentElement.hasAttribute('data-cloud')
 
 let revisions = new Map()
@@ -80,54 +83,16 @@ async function start() {
   $('#backup').onclick = action(backup)
   await render()
   $('#cloud').hidden = false
-  const status = $('#progress'), direct = $('#direct')
-  $('#transfer').hidden = data.length >= 24
-  let source
-  direct.onclick = () => {
-    source = window.open('https://brunormed15.github.io/minha-biblioteca/transferir.html','_blank')
-    status.textContent = source ? 'Confira as capas e confirme a cópia na aba aberta.' : 'Permita abrir a aba da biblioteca original no Chrome.'
-  }
-  window.addEventListener('message', async event => {
-    if (!source || event.source !== source || event.origin !== 'https://brunormed15.github.io' ||
-        event.data?.type !== 'bruno-copia-24') return
-    const books = event.data.books
-    source.postMessage('bruno-recebido',event.origin)
-    source = null
-    direct.disabled = true
-    $('#upload').disabled = true
-    status.textContent = 'Conferindo 24 livros e capas… Mantenha esta página aberta.'
-    try {
-      if (!Array.isArray(books) || books.length !== 24) throw Error('A cópia exige 24 livros.')
-      for (const b of books) {
-        if (!b?.title?.trim() || !/^data:image\/(png|jpeg|gif|webp);base64,/.test(b.cover) ||
-            new Blob([JSON.stringify(b)]).size > 1800000) throw Error('Confira o título e a capa de '+b?.title)
-        const img = new Image()
-        img.src = b.cover
-        await img.decode()
-      }
-      status.textContent = 'Copiando e comparando cada livro com o original…'
-      await restore(books,true)
-      await render()
-      direct.hidden = true
-      status.textContent = '24 livros e 24 capas verificados na nuvem. A cópia do tablet foi preservada.'
-    } catch(e) {
-      status.textContent = 'Verificação incompleta. '+e.message+' A cópia do tablet continua intacta.'
-    } finally {
-      direct.disabled = false
-      $('#upload').disabled = false
-    }
-  })
   $('#upload').onclick = action(async()=>{
     const file = $('#file').files[0]
     if (!file) throw Error('Escolha o backup JSON.')
     const books = JSON.parse(await file.text())
-    const initial = $('#initial').checked
-    if (!Array.isArray(books) || !books.length || (initial && books.length !== 24)) {
-      throw Error('Confira o total de livros no backup. A migração inicial exige 24.')
+    if (!Array.isArray(books) || !books.length) {
+      throw Error('Confira o total de livros no backup.')
     }
     let covers = 0
     for (const book of books) {
-      if (!book.cover && !initial) continue
+      if (!book.cover) continue
       if (!/^data:image\/(jpeg|png|gif|webp);base64,/.test(book.cover)) {
         throw Error('Capa ausente ou inválida em '+book.title)
       }
@@ -136,8 +101,8 @@ async function start() {
       try { await image.decode() } catch { throw Error('Capa ilegível em '+book.title) }
       covers++
     }
-    if (!confirm(books.length+' livros e '+covers+' capas. Importar e verificar sem substituir registros?\n\n'+books.map(b=>b.title).join('\n'))) return
-    await restore(books,initial)
+    if (!confirm(books.length+' livros e '+covers+' capas. Restaurar e verificar sem substituir registros?\n\n'+books.map(b=>b.title).join('\n'))) return
+    await restore(books,false)
     await render()
     alert(books.length+' livros verificados com as capas. Guarde o arquivo e a cópia do tablet.')
   })
