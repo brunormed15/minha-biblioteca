@@ -1,0 +1,6 @@
+dist/
+.wrangler/
+wrangler.json
+.deploy-secrets.json
+.env*
+node_modules/

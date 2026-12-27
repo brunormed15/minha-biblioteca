@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS books (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ body TEXT NOT NULL CHECK(json_valid(body)),
+ revision TEXT NOT NULL
+);
