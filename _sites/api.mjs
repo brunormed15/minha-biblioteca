@@ -48,8 +48,33 @@ function visitorPage() {
   const style=page.slice(page.indexOf('<style>'),page.indexOf('</style>')+8)
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="manifest" href="/catalogo.webmanifest">
+  <link rel="icon" sizes="192x192" href="/icons/books-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/books-180.png">
+  <meta name="theme-color" content="#113e37">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Biblioteca">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="robots" content="noindex,nofollow"><title>Biblioteca do Bruno</title>
   ${style}<header><small>CATÁLOGO</small><h1>Biblioteca do Bruno</h1>
+  <button id="install-catalogue" type="button" hidden style="margin:0 16px 12px 0">Instalar catálogo</button>
+  <script>
+  (() => {
+    const button = document.getElementById('install-catalogue')
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>console.warn('Registro indisponível'))
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return
+    window.addEventListener('beforeinstallprompt',event=>{
+      event.preventDefault()
+      button.hidden=false
+      button.onclick=()=>{
+        button.hidden=true
+        button.onclick=null
+        event.prompt()
+      }
+    })
+    window.addEventListener('appinstalled',()=>{button.hidden=true})
+  })()
+  </script>
   <a href="/signin-with-chatgpt" target="_top">Acesso do Bruno</a></header>
   <main><section class="panel"><h2>Livros <span class="muted" id="count"></span></h2>
   <input class="search" id="search" type="search" aria-label="Buscar livros" placeholder="Buscar por título, autor ou coleção">
