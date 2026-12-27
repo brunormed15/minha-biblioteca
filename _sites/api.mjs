@@ -13,10 +13,114 @@ function valid(b) {
       /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(b.cover)))
 }
 
-export async function api(req, {DB, BUCKET}) {
+function isEditor(req,env) {
+  return Boolean(env.LIBRARY_OWNER_ID && req.headers.get('oai-authenticated-user-id') === env.LIBRARY_OWNER_ID)
+}
+
+// Only the fields below may leave the owner's private collection.
+async function catalogue(url, {DB, BUCKET, LIBRARY_OWNER_ID:owner}) {
+  if (!owner) return reply('Acervo indisponível',503)
+  if (url.pathname === '/api/catalogue') {
+    const {results} = await DB.prepare('SELECT id,body,cover_key FROM books WHERE owner=? ORDER BY id').bind(owner).all()
+    return reply(results.map(row=>{
+      const b=JSON.parse(row.body)
+      return {title:b.title,author:b.author||'',series:b.series||'',rating:Number(b.rating)||0,
+        read:b.readStatus ? b.readStatus==='lido' : b.read==='Sim',
+        loan:b.loanStatus ? b.loanStatus==='emprestado' : b.loan==='Sim',
+        cover:row.cover_key ? '/api/catalogue/'+row.id+'/cover' : null}
+    }))
+  }
+  const match=url.pathname.match(/^\/api\/catalogue\/([1-9]\d*)\/cover$/)
+  if (!match || !Number.isSafeInteger(Number(match[1]))) return reply('Capa ausente',404)
+  const row=await DB.prepare('SELECT cover_key FROM books WHERE owner=? AND id=?').bind(owner,Number(match[1])).first()
+  const file=row?.cover_key && await BUCKET.get(row.cover_key)
+  if (!file) return reply('Capa ausente',404)
+  const image=(await file.text()).match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([a-zA-Z0-9+/]+=*)$/)
+  if (!image) return reply('Capa inválida',404)
+  return new Response(Uint8Array.from(atob(image[2]),c=>c.charCodeAt(0)),{headers:{
+    'Content-Type':image[1],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
+  }})
+}
+
+function visitorPage() {
+  const style=page.slice(page.indexOf('<style>'),page.indexOf('</style>')+8)
+  return `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><title>Biblioteca do Bruno</title>
+  ${style}<header><small>CATÁLOGO</small><h1>Biblioteca do Bruno</h1>
+  <a href="/signin-with-chatgpt" target="_top">Acesso do Bruno</a></header>
+  <main><section class="panel"><h2>Livros <span class="muted" id="count"></span></h2>
+  <input class="search" id="search" type="search" aria-label="Buscar livros" placeholder="Buscar por título, autor ou coleção">
+  <div class="tools"><select id="author" aria-label="Autor"><option value="">Todos os autores</option></select>
+  <select id="series" aria-label="Coleção"><option value="">Todas as coleções</option></select>
+  <select id="rating" aria-label="Nota"><option value="">Todas as notas</option></select>
+  <button id="clear" class="secondary">Limpar filtros</button></div>
+  <p id="status" role="status">Carregando livros…</p><div id="books" class="books"></div></section></main>
+  <script>
+  const el=id=>document.getElementById(id)
+  const message=el('status')
+  const fold=s=>s.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()
+  function line(card,text,style){
+    const p=document.createElement('p')
+    p.textContent=text
+    p.className=style
+    card.append(p)
+  }
+  function show(books){
+    books.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'))
+    for(const key of ['author','series','rating']){
+      const options=[...new Set(books.map(b=>b[key]).filter(x=>x!==''))].sort()
+      for(const x of options) el(key).add(new Option(key==='rating'?x+' / 5':x,x))
+    }
+    function draw(){
+      const list=el('books')
+      list.replaceChildren()
+      for(const b of books){
+        if(!fold([b.title,b.author,b.series].join(' ')).includes(fold(el('search').value.trim())))continue
+        if(['author','series','rating'].some(k=>el(k).value && el(k).value!==String(b[k])))continue
+        const card=document.createElement('article')
+        card.className='book'
+        if(b.cover){
+          const img=new Image()
+          img.loading='lazy'
+          img.alt='Capa de '+b.title
+          img.className='cover'
+          img.src=b.cover
+          card.append(img)
+        }
+        const info=document.createElement('div')
+        info.className='info'
+        const title=document.createElement('h3')
+        title.textContent=b.title
+        info.append(title)
+        if(b.author)line(info,b.author,'muted')
+        if(b.series)line(info,'Coleção: '+b.series,'muted')
+        line(info,b.rating?'★'.repeat(b.rating)+' '+b.rating+'/5':'Sem nota','stars')
+        line(info,(b.read?'Lido':'Não lido')+' · '+(b.loan?'Emprestado':'Na estante'),'state')
+        card.append(info)
+        list.append(card)
+      }
+      el('count').textContent=list.childElementCount+' de '+books.length
+      message.textContent=list.childElementCount?'':'Nenhum livro encontrado.'
+    }
+    const fields=['search','author','series','rating'].map(el)
+    fields.forEach(field=>field.oninput=draw)
+    el('clear').onclick=()=>{fields.forEach(field=>field.value='');draw()}
+    draw()
+  }
+  fetch('/api/catalogue',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(show).catch(()=>message.textContent='Não foi possível abrir o catálogo. Atualize a página.')
+  </script></html>`
+}
+
+export async function api(req, env) {
+  const {DB, BUCKET}=env
   const url = new URL(req.url)
+  if (url.pathname==='/api/catalogue' || url.pathname.startsWith('/api/catalogue/')) {
+    return req.method==='GET' ? catalogue(url,env) : reply('Somente consulta',405)
+  }
   const owner = req.headers.get('oai-authenticated-user-id')
   if (!owner) return reply('Entre com sua conta do ChatGPT.',401)
+  if (!isEditor(req,env)) return reply('Acesso restrito ao Bruno',403)
   if (req.method !== 'GET' && (req.headers.get('Origin') !== url.origin || req.headers.get('X-Library') !== '1')) return reply('Origem inválida',403)
   const route = url.pathname.match(/^\/api\/books(?:\/([1-9]\d*))?$/)
   if (!route) return reply('Rota inválida',404)
@@ -85,8 +189,9 @@ export default {
         'Cache-Control':path.endsWith('.js')?'private, no-cache':'private, max-age=3600'
       }})
     }
-    if (path==='/' && req.method==='GET') {
-      return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}})
+    if ((path==='/' || path==='/catalogo') && req.method==='GET') {
+      const html = path==='/' && isEditor(req,env) ? page : visitorPage()
+      return new Response(html,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Vary':'Cookie'}})
     }
     try { return await api(req,env) }
     catch { return reply('Falha ao acessar o acervo. Confira a conexão e tente novamente.',503) }
