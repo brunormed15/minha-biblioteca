@@ -81,8 +81,8 @@ export default {
     if (asset && ['GET','HEAD'].includes(req.method)) {
       const bytes = Uint8Array.from(atob(asset),c=>c.charCodeAt(0))
       return new Response(req.method==='HEAD' ? null : bytes, {headers:{
-        'Content-Type':path.endsWith('.webmanifest')?'application/manifest+json':'image/png',
-        'Cache-Control':'private, max-age=3600'
+        'Content-Type':path.endsWith('.js')?'text/javascript;charset=utf-8':path.endsWith('.webmanifest')?'application/manifest+json':'image/png',
+        'Cache-Control':path.endsWith('.js')?'private, no-cache':'private, max-age=3600'
       }})
     }
     if (path==='/' && req.method==='GET') {
