@@ -97,7 +97,23 @@ async function start() {
     const file = $('#file').files[0]
     if (!file) throw Error('Escolha o backup JSON.')
     const books = JSON.parse(await file.text())
-    await restore(books,$('#initial').checked)
+    const initial = $('#initial').checked
+    if (!Array.isArray(books) || !books.length || (initial && books.length !== 24)) {
+      throw Error('Confira o total de livros no backup. A migração inicial exige 24.')
+    }
+    let covers = 0
+    for (const book of books) {
+      if (!book.cover && !initial) continue
+      if (!/^data:image\/(jpeg|png|gif|webp);base64,/.test(book.cover)) {
+        throw Error('Capa ausente ou inválida em '+book.title)
+      }
+      const image = new Image()
+      image.src = book.cover
+      try { await image.decode() } catch { throw Error('Capa ilegível em '+book.title) }
+      covers++
+    }
+    if (!confirm(books.length+' livros e '+covers+' capas. Importar e verificar sem substituir registros?\n\n'+books.map(b=>b.title).join('\n'))) return
+    await restore(books,initial)
     await render()
     alert(books.length+' livros verificados com as capas. Guarde o arquivo e a cópia do tablet.')
   })

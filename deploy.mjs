@@ -18,7 +18,7 @@ const db = databases.find(d=>d.name===name) || await cf('',{name})
 if (db.name!==name || !db.uuid) throw Error('Banco não identificado')
 await cf('/'+db.uuid+'/query',{sql:readFileSync('schema.sql','utf8')})
 mkdirSync('dist',{recursive:true})
-writeFileSync('dist/index.html',readFileSync('index.html','utf8').replace('<html ', '<html data-cloud '))
+writeFileSync('dist/index.html',readFileSync('migrar.html','utf8').replace('<html ', '<html data-cloud '))
 copyFileSync('cloud.js','dist/cloud.js')
 writeFileSync('dist/_headers','/*\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n  Cache-Control: no-store\n')
 writeFileSync('wrangler.json',JSON.stringify({

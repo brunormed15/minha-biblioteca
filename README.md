@@ -1,6 +1,6 @@
 # Biblioteca do Bruno
 
-O GitHub Pages mantém a origem do IndexedDB biblioteca-bruno, versão 1. A página inicial fica em leitura para preservar a coleção. O importador antigo importar.html só adiciona registros locais e não participa da migração.
+O GitHub Pages mantém a origem do IndexedDB biblioteca-bruno, versão 1. A página migrar.html fica em leitura para preservar a coleção. O importador antigo importar.html só adiciona registros locais e não participa da migração.
 
 ## Implantação
 

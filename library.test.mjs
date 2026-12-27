@@ -17,7 +17,7 @@ test('migração retomável, backup e CRUD protegido',async()=>{
   const fetch=(path,options)=>api(new Request('https://example.org'+path,options),{DB,LIBRARY_TOKEN:key})
   assert.equal((await fetch('/api/books')).status,401)
   const script=readFileSync('cloud.js','utf8')
-  const html=readFileSync('index.html','utf8')
+  const html=readFileSync('migrar.html','utf8')
   new Function(script+html.split('<script>')[1].split('</script>')[0])
   const {restore,snapshot,save,erase}=new Function('fetch','document','key',script+
     ';token=key;return {restore,snapshot,save,erase}')(fetch,{documentElement:{hasAttribute:()=>true}},key)
