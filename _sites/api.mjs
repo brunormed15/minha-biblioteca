@@ -24,9 +24,11 @@ async function catalogue(url, {DB, BUCKET, LIBRARY_OWNER_ID:owner}) {
     const {results} = await DB.prepare('SELECT id,body,cover_key FROM books WHERE owner=? ORDER BY id').bind(owner).all()
     return reply(results.map(row=>{
       const b=JSON.parse(row.body)
+      const loan=b.loanStatus ? b.loanStatus==='emprestado' : b.loan==='Sim'
+      const borrowerName=(b.borrowerName ?? b.borrower ?? '').trim()
       return {title:b.title,author:b.author||'',series:b.series||'',rating:Number(b.rating)||0,
         read:b.readStatus ? b.readStatus==='lido' : b.read==='Sim',
-        loan:b.loanStatus ? b.loanStatus==='emprestado' : b.loan==='Sim',
+        loan, ...(loan && borrowerName ? {borrowerName} : {}),
         cover:row.cover_key ? '/api/catalogue/'+row.id+'/cover' : null}
     }))
   }
@@ -97,6 +99,7 @@ function visitorPage() {
         if(b.series)line(info,'Coleção: '+b.series,'muted')
         line(info,b.rating?'★'.repeat(b.rating)+' '+b.rating+'/5':'Sem nota','stars')
         line(info,(b.read?'Lido':'Não lido')+' · '+(b.loan?'Emprestado':'Na estante'),'state')
+        if(b.loan && b.borrowerName) line(info,'Emprestado para: '+b.borrowerName,'state')
         card.append(info)
         list.append(card)
       }
