@@ -1,7 +1,12 @@
 # AGENTS.md — Minha Biblioteca do Bruno
 
 ## Objetivo e pessoas
-Projeto educativo de inventário de livros para Bruno, que participa das decisões de produto. O responsável adulto acompanha publicação, infraestrutura e segurança. Explique mudanças de forma simples e **peça confirmação antes de implementar novas alterações de funcionalidades ou arquitetura**. A autorização para criar este arquivo AGENTS.md já foi concedida.
+Projeto educativo de inventário de livros para Bruno, que participa das decisões de produto. O responsável adulto acompanha publicação, infraestrutura e segurança. Explique as mudanças de forma simples.
+
+## Autorização contínua para a biblioteca
+O usuário autorizou o Codex a desenvolver, testar, corrigir e publicar a biblioteca em main, inclusive alterações de funcionalidades, visual, arquitetura, segurança, GitHub Actions e implantação do Worker e D1 exclusivos da biblioteca. Execute as tarefas solicitadas sem pedir nova confirmação a cada etapa. Use as integrações disponíveis e informe resultados e bloqueios reais.
+
+Esta autorização se limita à biblioteca. Preserve os dados do tablet, o fluxo de verificação da migração e o isolamento do projeto financeiro. Respeite os controles de acesso e as confirmações obrigatórias da plataforma.
 
 ## Repositório e publicação atuais
 - GitHub: `brunormed15/minha-biblioteca` (usar exclusivamente este repositório para a biblioteca).
@@ -36,12 +41,12 @@ O responsável decidiu migrar a biblioteca para **Cloudflare D1 (SQLite)**, cria
 - Cadastro e edição, exclusão com confirmação, busca, filtros e ordenação.
 - Upload/foto da capa; reconhecimento automático a partir de fotos foi solicitado anteriormente, mas não presumir que esteja implementado ou confiável.
 - Atalho na tela inicial, funcionamento offline/PWA desejados. Sincronização offline deve tratar conflitos e não sobrescrever dados silenciosamente.
-- **Pendência importante:** o responsável considera o visual atual antigo/feio. Restaurar visual mais caprichado inspirado no aplicativo original, validando com ele antes de mudanças. Não declarar que a aparência antiga já foi restaurada com sucesso.
+- **Pendência importante:** o responsável considera o visual atual antigo/feio. Restaurar visual mais caprichado inspirado no aplicativo original, incorporando o feedback do responsável e do Bruno. Não declarar que a aparência antiga já foi restaurada com sucesso.
 - O app original tinha interface mais trabalhada e recursos de filtro/edição; o HTML original pode não estar neste repositório.
 
 ## Sequência segura recomendada para Codex
 1. Inspecionar código e verificar se há credenciais Cloudflare autorizadas no ambiente; nunca expor segredos.
-2. Propor plano e obter confirmação para alterações ainda não autorizadas.
+2. Planejar e executar as mudanças dentro da autorização contínua.
 3. Provisionar D1 e Worker **se houver acesso autorizado**; manter isolados do financeiro.
 4. Implementar schema, API segura, testes e backups.
 5. Criar fluxo de migração com validação de 24 livros e imagens no tablet; não remover IndexedDB.
