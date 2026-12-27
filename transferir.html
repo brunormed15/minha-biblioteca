@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Conferir livros do Bruno</title>
+<style>body{margin:2rem auto;padding:0 1rem;max-width:44rem;font:17px/1.5 system-ui;color:#113e37}button{font:inherit;background:#113e37;color:white;border:none;border-radius:12px;padding:14px}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;padding:0;list-style:none}li{overflow-wrap:anywhere}img{width:100%;height:140px;object-fit:contain}</style>
+<h1>Biblioteca do Bruno</h1><p id="status">Conferindo livros e capas neste navegador…</p>
+<button hidden>Confirmar cópia dos 24 livros</button><ul></ul>
+<script>
+const target='https://biblioteca-bruno-estante.slateinlet129.chatgpt.site'
+const msg=document.querySelector('#status'), button=document.querySelector('button')
+async function preview(){
+  if(!opener || window!==top) throw Error('Abra a biblioteca privada no Chrome deste tablet e toque em “Buscar os 24 livros”. O navegador precisa permitir a comunicação entre as duas abas.')
+  const books=await new Promise((resolve,reject)=>{
+    const open=indexedDB.open('biblioteca-bruno')
+    open.onupgradeneeded=()=>open.transaction.abort()
+    open.onerror=()=>reject(Error('Abra esta página no navegador e perfil que mostram os livros originais.'))
+    open.onsuccess=()=>{
+      const db=open.result
+      try {
+        const read=db.transaction('books','readonly').objectStore('books').getAll()
+        read.onsuccess=()=>resolve(read.result)
+        read.onerror=()=>reject(read.error)
+      }catch(e){reject(e)}finally{db.close()}
+    }
+  })
+  if(books.length!==24) throw Error('Encontrei '+books.length+' livros neste perfil. A cópia exige 24. Nenhum dado foi enviado.')
+  for(const b of books){
+    if(b.cover instanceof Blob) b.cover=await new Promise((resolve,reject)=>{
+      const r=new FileReader()
+      r.onload=()=>resolve(r.result)
+      r.onerror=()=>reject(r.error)
+      r.readAsDataURL(b.cover)
+    })
+    if(!/^data:image\/(png|jpeg|webp|gif);base64,/.test(b.cover)) throw Error('Confira a capa de '+b.title)
+    const li=document.createElement('li'), img=new Image()
+    img.src=b.cover
+    await img.decode()
+    li.append(img,document.createTextNode(b.title))
+    document.querySelector('ul').append(li)
+  }
+  msg.textContent='24 livros e 24 capas encontrados. Confira abaixo. A cópia vai para a biblioteca privada do Bruno e os originais ficam no tablet.'
+  button.hidden=false
+  button.onclick=()=>{
+    button.disabled=true
+    msg.textContent='Conectando à biblioteca privada…'
+    const timeout=setTimeout(()=>{msg.textContent='Sem confirmação. Confira a outra aba antes de tentar novamente.'},12000)
+    window.addEventListener('message',event=>{
+      if(event.origin===target && event.source===opener && event.data==='bruno-recebido'){
+        clearTimeout(timeout)
+        msg.textContent='Volte à biblioteca privada para acompanhar a verificação.'
+        window.close()
+      }
+    })
+    opener.postMessage({type:'bruno-copia-24',books},target)
+  }
+}
+preview().catch(e=>msg.textContent=e.message)
+</script></html>

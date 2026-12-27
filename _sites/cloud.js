@@ -80,7 +80,43 @@ async function start() {
   $('#backup').onclick = action(backup)
   await render()
   $('#cloud').hidden = false
-  if (!data.length) $('#cloud details').open = true
+  const status = $('#progress'), direct = $('#direct')
+  $('#transfer').hidden = data.length >= 24
+  let source
+  direct.onclick = () => {
+    source = window.open('https://brunormed15.github.io/minha-biblioteca/transferir.html','_blank')
+    status.textContent = source ? 'Confira as capas e confirme a cópia na aba aberta.' : 'Permita abrir a aba da biblioteca original no Chrome.'
+  }
+  window.addEventListener('message', async event => {
+    if (!source || event.source !== source || event.origin !== 'https://brunormed15.github.io' ||
+        event.data?.type !== 'bruno-copia-24') return
+    const books = event.data.books
+    source.postMessage('bruno-recebido',event.origin)
+    source = null
+    direct.disabled = true
+    $('#upload').disabled = true
+    status.textContent = 'Conferindo 24 livros e capas… Mantenha esta página aberta.'
+    try {
+      if (!Array.isArray(books) || books.length !== 24) throw Error('A cópia exige 24 livros.')
+      for (const b of books) {
+        if (!b?.title?.trim() || !/^data:image\/(png|jpeg|gif|webp);base64,/.test(b.cover) ||
+            new Blob([JSON.stringify(b)]).size > 1800000) throw Error('Confira o título e a capa de '+b?.title)
+        const img = new Image()
+        img.src = b.cover
+        await img.decode()
+      }
+      status.textContent = 'Copiando e comparando cada livro com o original…'
+      await restore(books,true)
+      await render()
+      direct.hidden = true
+      status.textContent = '24 livros e 24 capas verificados na nuvem. A cópia do tablet foi preservada.'
+    } catch(e) {
+      status.textContent = 'Verificação incompleta. '+e.message+' A cópia do tablet continua intacta.'
+    } finally {
+      direct.disabled = false
+      $('#upload').disabled = false
+    }
+  })
   $('#upload').onclick = action(async()=>{
     const file = $('#file').files[0]
     if (!file) throw Error('Escolha o backup JSON.')
