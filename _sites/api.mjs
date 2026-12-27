@@ -76,7 +76,16 @@ export async function api(req, {DB, BUCKET}) {
 
 export default {
   async fetch(req,env) {
-    if (new URL(req.url).pathname==='/' && req.method==='GET') {
+    const path = new URL(req.url).pathname
+    const asset = assets[path === '/favicon.ico' ? '/icons/books-192.png' : path]
+    if (asset && ['GET','HEAD'].includes(req.method)) {
+      const bytes = Uint8Array.from(atob(asset),c=>c.charCodeAt(0))
+      return new Response(req.method==='HEAD' ? null : bytes, {headers:{
+        'Content-Type':path.endsWith('.webmanifest')?'application/manifest+json':'image/png',
+        'Cache-Control':'private, max-age=3600'
+      }})
+    }
+    if (path==='/' && req.method==='GET') {
       return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}})
     }
     try { return await api(req,env) }
