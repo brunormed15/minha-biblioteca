@@ -1,8 +1,6 @@
 name: Biblioteca D1
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: read
 concurrency: biblioteca-bruno

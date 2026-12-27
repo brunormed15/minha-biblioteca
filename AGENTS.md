@@ -54,4 +54,4 @@ O responsável decidiu migrar a biblioteca para **Cloudflare D1 (SQLite)**, cria
 7. Refinar UI com feedback do responsável e do Bruno.
 
 ## Estado de execução
-Este arquivo é **documentação de contexto**, não evidência de que D1, Worker, backups em nuvem ou migração já tenham sido criados. A criação do banco Cloudflare ainda está pendente.
+A produção é privada no ChatGPT Sites. O código da versão gerenciada está em _sites. A tabela books foi criada no D1 do Sites e as capas usam R2. O acesso usa a conta proprietária do ChatGPT. Preserve essa audiência. O fluxo legado de implantação com tokens é manual e separado. A migração real depende da exportação no tablet e de conferência pelo proprietário.
