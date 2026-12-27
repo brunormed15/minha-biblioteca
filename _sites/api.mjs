@@ -56,7 +56,7 @@ function visitorPage() {
   <meta name="apple-mobile-web-app-title" content="Biblioteca do Bruno">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="robots" content="noindex,nofollow"><meta property="og:title" content="Biblioteca do Bruno"><meta property="og:site_name" content="Biblioteca do Bruno"><meta name="application-name" content="Biblioteca do Bruno"><title>Biblioteca do Bruno</title>
-  ${style}<header><small>CATÁLOGO</small><h1>Biblioteca do Bruno</h1>
+  ${style}<script src="/details.js"></script><header><small>CATÁLOGO</small><h1>Biblioteca do Bruno</h1>
   <button id="install-catalogue" type="button" hidden style="margin:0 16px 12px 0">Instalar app Biblioteca do Bruno</button>
   <script>
   (() => {
@@ -113,7 +113,7 @@ function visitorPage() {
           img.alt='Capa de '+b.title
           img.className='cover'
           img.src=b.cover
-          card.append(img)
+          card.append(bookCover(b,img))
         }
         const info=document.createElement('div')
         info.className='info'
