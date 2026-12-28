@@ -10,12 +10,16 @@ test('modelo só preenche autor e coleção e sugestões refletem o acervo',()=>
   class Option {constructor(label,value){Object.assign(this,{label,value})}}
   const prepare=runInNewContext(html.slice(html.indexOf('function prepareBookForm'),html.indexOf('const showForm='))+';prepareBookForm',{$,Option,document:{createElement:()=>({style:{},append(){}})}})
   const books=[{id:5,title:'Volume 2',author:'Ana',series:'Lua'},{id:7,title:'Volume 1',author:'Ana',series:'Sol',rating:5,cover:'foto',borrowerName:'Exemplo'}]
+  prepare([],true)
+  assert.equal($('#modelBox').hidden,false)
   prepare(books,true)
   assert.equal($('#authorChoices').options.length,1)
   assert.equal($('#seriesChoices').options.length,2)
   const results=$('#modelResults'), search=$('#modelSearch')
   assert.equal($('#modelPanel').hidden,true)
-  $('#modelToggle').onclick()
+  assert.equal($('#modelBox').hidden,false)
+  search.onfocus()
+  assert.equal($('#modelPanel').hidden,false)
   assert.equal(results.options[0].textContent,'Volume 1')
   for (const [term,count] of [['inexistente',0],['ÁNA',2],['lua',1],['sol 1',1]]) {
     search.value=term
