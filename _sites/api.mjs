@@ -94,7 +94,9 @@ function visitorPage() {
     card.append(p)
   }
   function show(books){
-    books.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'))
+    const bySeries = new Intl.Collator('pt-BR',{sensitivity:'base'})
+    const byTitle = new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true})
+    books.sort((a,b)=>bySeries.compare(a.series||'',b.series||'') || byTitle.compare(a.title,b.title))
     for(const key of ['author','series','rating']){
       const options=[...new Set(books.map(b=>b[key]).filter(x=>x!==''))].sort()
       for(const x of options) el(key).add(new Option(key==='rating'?x+' / 5':x,x))
