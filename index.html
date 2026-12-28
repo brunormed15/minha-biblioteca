@@ -11,9 +11,14 @@
 <p>Cadastre seus livros, guarde as capas e dê notas de 0 a 5 estrelas.</p><p><a href="migrar.html" style="color:inherit">Baixar backup para migração</a></p></header><main><section id="collection" class="panel"><h2>Minha coleção <span id="count" class="muted"></span></h2><button id="add">＋ Cadastrar novo livro</button><input class="search" id="search" placeholder="Buscar por título, autor ou coleção…"><div class="tools"><select id="filterAuthor"><option value="">Todos os autores</option></select><select id="filterSeries"><option value="">Todas as coleções</option></select><select id="filterRating"><option value="">Todas as notas</option><option value="0">0 estrelas</option><option value="1">1 estrelas</option><option value="2">2 estrelas</option><option value="3">3 estrelas</option><option value="4">4 estrelas</option><option value="5">5 estrelas</option></select><select id="sort"><option value="series">Coleção: A–Z</option><option value="az">Título: A–Z</option><option value="za">Título: Z–A</option><option value="author">Autor: A–Z</option><option value="high">Maior nota</option><option value="low">Menor nota</option><option value="new">Mais recentes</option><option value="old">Mais antigos</option></select><button class="secondary" id="clear">Limpar filtros</button></div><div id="books" class="books"></div><p id="empty">Nenhum livro encontrado.</p><p class="muted">Os livros ficam salvos neste navegador. <a href="importar.html">Importar backup</a></p></section><section id="editor" class="panel hidden"><button id="cancel" class="secondary">← Voltar à coleção</button><h2 id="formHeading" style="margin-top:20px">Adicionar um livro</h2><form id="form">
 <button hidden type="button" id="sameSeries" class="secondary" style="margin-bottom:18px">＋ Cadastrar novo livro desta coleção</button>
 <div hidden id="modelBox" style="background:#edf5ef;border-radius:12px;padding:14px;margin-bottom:18px">
-<label class="field"><strong>Usar livro como modelo</strong>
-<select id="modelBook" aria-describedby="modelHelp"></select></label>
-<small id="modelHelp" style="display:block;margin-top:8px;font-size:14px">O modelo preenche apenas autor e coleção. Você pode editar os dois campos.</small>
+<button type="button" id="modelToggle" aria-controls="modelPanel" aria-expanded="false">Usar livro como modelo</button>
+<div id="modelPanel" hidden>
+<label class="field" style="margin-top:12px">Pesquisar no acervo
+<input type="search" id="modelSearch" autocomplete="off" placeholder="Título, autor ou coleção" aria-controls="modelResults" aria-describedby="modelHelp"></label>
+<small id="modelCount" role="status" style="display:block;margin:10px 0;font-size:14px"></small>
+<div id="modelResults" style="display:grid;gap:6px;max-height:min(36vh,320px);overflow:auto;overscroll-behavior:contain"></div>
+</div>
+<small id="modelHelp" style="display:block;margin-top:8px;font-size:14px;overflow-wrap:anywhere">O modelo preenche apenas autor e coleção. Você pode editar os dois campos.</small>
 </div>
 <datalist id="authorChoices"></datalist><datalist id="seriesChoices"></datalist>
 <div class="formgrid"><label class="field">Título do livro *<input id="title" required></label><label class="field">Autor<input id="author" list="authorChoices" autocomplete="off" placeholder="Digite ou escolha um autor"></label><label class="field">Coleção ou série<input id="series" list="seriesChoices" autocomplete="off" placeholder="Digite ou escolha uma coleção"></label><label class="field">Minha nota<select id="rating"><option value="0">0 estrelas</option><option value="1">1 estrelas</option><option value="2">2 estrelas</option><option value="3">3 estrelas</option><option value="4">4 estrelas</option><option value="5">5 estrelas</option></select></label><label class="field">Já leu?<select id="read"><option value="nao_lido">Não lido</option><option value="lido">Lido</option></select></label><label class="field">Está emprestado?<select id="loan"><option value="nao_emprestado">Não emprestado</option><option value="emprestado">Emprestado</option></select></label><label class="field hidden" id="borrowerField">Emprestado para quem?<input id="borrower"></label><label class="field">Foto da capa<input id="cover" type="file" accept="image/*" capture="environment"><img id="preview" class="preview hidden" alt="Prévia da capa"></label></div><div class="formactions"><button type="submit">Salvar livro</button><button type="button" class="secondary" onclick="document.querySelector('#cancel').click()">Cancelar</button></div></form></section></main><script>const $=s=>document.querySelector(s);let db,editing=null,oldCover='';const dbOpen=()=>new Promise((ok,no)=>{let r=indexedDB.open('biblioteca-bruno',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('books'))r.result.createObjectStore('books',{keyPath:'id',autoIncrement:true})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});const all=()=>new Promise((ok,no)=>{let r=db.transaction('books','readonly').objectStore('books').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});const save=b=>new Promise((ok,no)=>{let t=db.transaction('books','readwrite');t.objectStore('books').put(b);t.oncomplete=ok;t.onerror=()=>no(t.error)});const erase=id=>new Promise((ok,no)=>{let t=db.transaction('books','readwrite');t.objectStore('books').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)});const normalize=b=>({...b,readStatus:b.readStatus||(b.read==='Sim'?'lido':'nao_lido'),loanStatus:b.loanStatus||(b.loan==='Sim'?'emprestado':'nao_emprestado'),borrowerName:b.borrowerName||b.borrower||''});const imgsrc=c=>typeof c==='string'?c:c instanceof Blob?URL.createObjectURL(c):'';const showList=()=>{$('#editor').classList.add('hidden');$('#collection').classList.remove('hidden');window.scrollTo(0,0)};function prepareBookForm(books, creating) {
@@ -22,20 +27,64 @@
     const values = [...new Set(names)].sort((a,b)=>a.localeCompare(b,'pt-BR'))
     $('#'+key+'Choices').replaceChildren(...values.map(value=>new Option(value,value)))
   }
-  const select = $('#modelBook')
+  const toggle = $('#modelToggle'), panel = $('#modelPanel')
+  const search = $('#modelSearch'), results = $('#modelResults')
+  const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR')
   const choices = creating ? books.filter(b=>b.author || b.series)
-    .sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true})) : []
+    .sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}))
+    .map(book=>({book,key:fold([book.title,book.author,book.series].join(' '))})) : []
   $('#modelBox').hidden = !choices.length
-  select.replaceChildren(new Option('Escolha um livro do acervo','',true,true))
-  for (const b of choices) {
-    select.add(new Option([b.title,b.author,b.series].filter(Boolean).join(' · '),String(b.id)))
+  $('#modelHelp').textContent = 'O modelo preenche apenas autor e coleção. Você pode editar os dois campos.'
+  function closeSearch() {
+    panel.hidden=true
+    toggle.setAttribute('aria-expanded','false')
+    results.replaceChildren()
+    search.value=''
   }
-  select.onchange = () => {
-    const book = choices.find(b=>String(b.id)===select.value)
-    if (!book) return
-    $('#author').value = book.author || ''
-    $('#series').value = book.series || ''
-    if (!$('#title').value) $('#title').focus()
+  function filterModels() {
+    const words=fold(search.value).trim().split(/\s+/)
+    const found=choices.filter(item=>words.every(word=>item.key.includes(word)))
+    $('#modelCount').textContent=found.length ? (found.length===1?'1 livro':found.length+' livros') : 'Nenhum livro encontrado. Tente outro termo.'
+    results.replaceChildren(...found.map(({book})=>{
+      const button=document.createElement('button')
+      button.type='button'
+      button.style.cssText='text-align:left;background:white;color:#113e37;overflow-wrap:anywhere'
+      button.textContent=book.title
+      const meta=document.createElement('small')
+      meta.style.cssText='display:block;font-weight:400;margin-top:4px;font-size:14px'
+      meta.textContent=[book.author,book.series].filter(Boolean).join(' · ')
+      button.append(meta)
+      button.onclick=()=>{
+        $('#author').value=book.author || ''
+        $('#series').value=book.series || ''
+        $('#modelHelp').textContent='Modelo escolhido: '+book.title
+        closeSearch()
+        $('#title').focus()
+      }
+      return button
+    }))
+    results.scrollTop=0
+  }
+  closeSearch()
+  toggle.onclick=()=>{
+    if (!panel.hidden) return closeSearch()
+    panel.hidden=false
+    toggle.setAttribute('aria-expanded','true')
+    filterModels()
+    search.focus()
+  }
+  search.oninput=filterModels
+  search.onkeydown=event=>{
+    if(event.key==='Enter' && !event.isComposing){
+      event.preventDefault()
+      if(results.childElementCount===1) results.firstElementChild.click()
+      else results.firstElementChild?.focus()
+    }
+    if(event.key==='Escape'){
+      event.preventDefault()
+      closeSearch()
+      toggle.focus()
+    }
   }
 }
 const showForm=()=>{prepareBookForm(data,editing===null);updateSeriesShortcut();$('#collection').classList.add('hidden');$('#editor').classList.remove('hidden');window.scrollTo(0,0)};const toggleBorrower=()=>$('#borrowerField').classList.toggle('hidden',$('#loan').value!=='emprestado');$('#loan').onchange=toggleBorrower;

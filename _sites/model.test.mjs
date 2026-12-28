@@ -6,19 +6,27 @@ import {runInNewContext} from 'node:vm'
 test('modelo só preenche autor e coleção e sugestões refletem o acervo',()=>{
   const html=readFileSync(new URL('migrar.html',import.meta.url),'utf8')
   const fields={}
-  const $=key=>fields[key]??={value:'',replaceChildren(...items){this.options=items;this.value=''},add(item){this.options.push(item)}}
+  const $=key=>fields[key]??={focus(){},setAttribute(){},value:'',replaceChildren(...items){this.options=items;this.value=''},add(item){this.options.push(item)}}
   class Option {constructor(label,value){Object.assign(this,{label,value})}}
-  const prepare=runInNewContext(html.slice(html.indexOf('function prepareBookForm'),html.indexOf('const showForm='))+';prepareBookForm',{$,Option})
+  const prepare=runInNewContext(html.slice(html.indexOf('function prepareBookForm'),html.indexOf('const showForm='))+';prepareBookForm',{$,Option,document:{createElement:()=>({style:{},append(){}})}})
   const books=[{id:5,title:'Volume 2',author:'Ana',series:'Lua'},{id:7,title:'Volume 1',author:'Ana',series:'Sol',rating:5,cover:'foto',borrowerName:'Exemplo'}]
   prepare(books,true)
   assert.equal($('#authorChoices').options.length,1)
   assert.equal($('#seriesChoices').options.length,2)
-  const model=$('#modelBook')
-  assert.equal(model.options[1].value,'7')
+  const results=$('#modelResults'), search=$('#modelSearch')
+  assert.equal($('#modelPanel').hidden,true)
+  $('#modelToggle').onclick()
+  assert.equal(results.options[0].textContent,'Volume 1')
+  for (const [term,count] of [['inexistente',0],['ÁNA',2],['lua',1],['sol 1',1]]) {
+    search.value=term
+    search.oninput()
+    assert.equal(results.options.length,count)
+  }
   $('#title').value='Novo'
   $('#cover').value='Minha foto'
-  model.value='7'
-  model.onchange()
+  results.options[0].onclick()
+  assert.equal($('#modelPanel').hidden,true)
+  assert.equal(search.value,'')
   assert.equal($('#author').value,'Ana')
   assert.equal($('#series').value,'Sol')
   assert.equal($('#title').value,'Novo')
