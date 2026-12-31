@@ -81,6 +81,7 @@ function visitorPage() {
   <div class="tools"><select id="author" aria-label="Autor"><option value="">Todos os autores</option></select>
   <select id="series" aria-label="Coleção"><option value="">Todas as coleções</option></select>
   <select id="rating" aria-label="Nota"><option value="">Todas as notas</option></select>
+  <select id="loan" aria-label="Empréstimo"><option value="">Empréstimo: todos</option><option value="true">Emprestado</option><option value="false">Não emprestado</option></select>
   <button id="clear" class="secondary">Limpar filtros</button></div>
   <p id="status" role="status">Carregando livros…</p><div id="books" class="books"></div></section></main>
   <script>
@@ -106,7 +107,7 @@ function visitorPage() {
       list.replaceChildren()
       for(const b of books){
         if(!fold([b.title,b.author,b.series].join(' ')).includes(fold(el('search').value.trim())))continue
-        if(['author','series','rating'].some(k=>el(k).value && el(k).value!==String(b[k])))continue
+        if(['author','series','rating','loan'].some(k=>el(k).value && el(k).value!==String(b[k])))continue
         const card=document.createElement('article')
         card.className='book'
         if(b.cover){
@@ -133,7 +134,7 @@ function visitorPage() {
       el('count').textContent=list.childElementCount+' de '+books.length
       message.textContent=list.childElementCount?'':'Nenhum livro encontrado.'
     }
-    const fields=['search','author','series','rating'].map(el)
+    const fields=['search','author','series','rating','loan'].map(el)
     fields.forEach(field=>field.oninput=draw)
     el('clear').onclick=()=>{fields.forEach(field=>field.value='');draw()}
     draw()
