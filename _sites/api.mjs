@@ -49,8 +49,8 @@ function visitorPage() {
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="manifest" href="/catalogo.webmanifest">
-  <link rel="icon" sizes="192x192" href="/icons/books-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/books-180.png">
+  <link rel="icon" sizes="192x192" href="/icons/books-192.png?v=bruno-b">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/books-180.png?v=bruno-b">
   <meta name="theme-color" content="#113e37">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Biblioteca do Bruno">
