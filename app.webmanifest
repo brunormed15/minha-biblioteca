@@ -9,8 +9,8 @@
   "theme_color":"#113e37",
   "background_color":"#113e37",
   "icons":[
-    {"src":"icons/books-192.png?v=bruno-b","type":"image/png","sizes":"192x192","purpose":"any"},
-    {"src":"icons/books-512.png?v=bruno-b","type":"image/png","sizes":"512x512","purpose":"any"},
-    {"src":"icons/mask-512.png?v=bruno-b","type":"image/png","sizes":"512x512","purpose":"maskable"}
+    {"src":"icons/bruno-b-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+    {"src":"icons/bruno-b-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
+    {"src":"icons/bruno-b-mask-512.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
   ]
 }

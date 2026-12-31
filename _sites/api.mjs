@@ -44,13 +44,13 @@ async function catalogue(url, {DB, BUCKET, LIBRARY_OWNER_ID:owner}) {
   }})
 }
 
-function visitorPage() {
+function visitorPage(path) {
   const style=page.slice(page.indexOf('<style>'),page.indexOf('</style>')+8)
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="manifest" href="/catalogo.webmanifest">
-  <link rel="icon" sizes="192x192" href="/icons/books-192.png?v=bruno-b">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/books-180.png?v=bruno-b">
+  <link rel="manifest" href="${path==='/'?'/app.webmanifest':'/catalogo.webmanifest'}" >
+  <link rel="icon" sizes="192x192" href="/icons/bruno-b-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/bruno-b-180.png">
   <meta name="theme-color" content="#113e37">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Biblioteca do Bruno">
@@ -212,16 +212,17 @@ export async function api(req, env) {
 export default {
   async fetch(req,env) {
     const path = new URL(req.url).pathname
-    const asset = assets[path === '/favicon.ico' ? '/icons/books-192.png' : path]
+    const aliases = {'/favicon.ico':'/icons/bruno-b-192.png','/apple-touch-icon.png':'/icons/bruno-b-180.png','/apple-touch-icon-precomposed.png':'/icons/bruno-b-180.png'}
+    const asset = assets[aliases[path] || path]
     if (asset && ['GET','HEAD'].includes(req.method)) {
       const bytes = Uint8Array.from(atob(asset),c=>c.charCodeAt(0))
       return new Response(req.method==='HEAD' ? null : bytes, {headers:{
         'Content-Type':path.endsWith('.js')?'text/javascript;charset=utf-8':path.endsWith('.webmanifest')?'application/manifest+json':'image/png',
-        'Cache-Control':path.endsWith('.js')?'private, no-cache':'private, max-age=3600'
+        'Cache-Control':(path.endsWith('.js') || path.endsWith('.webmanifest'))?'private, no-cache':'private, max-age=3600'
       }})
     }
     if ((path==='/' || path==='/catalogo') && req.method==='GET') {
-      const html = path==='/' && isEditor(req,env) ? page : visitorPage()
+      const html = path==='/' && isEditor(req,env) ? page : visitorPage(path)
       return new Response(html,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Vary':'Cookie'}})
     }
     try { return await api(req,env) }
